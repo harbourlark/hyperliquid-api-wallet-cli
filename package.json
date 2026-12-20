@@ -1,0 +1,49 @@
+{
+  "name": "hyperliquid-api-wallet-cli",
+  "version": "1.0.0",
+  "description": "TypeScript CLI and library for Hyperliquid API/agent wallets, subaccounts, builder fee approvals, and API rate limits via @siebly/hyperliquid-api.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "hl-wallet": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "node scripts/clean.mjs",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run clean && tsc -p tsconfig.json && node --test \"dist/test/*.test.js\"",
+    "start": "node dist/cli.js",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "hyperliquid",
+    "hyperliquid-api",
+    "hyperliquid-sdk",
+    "hyperliquid-agent-wallet",
+    "hyperliquid-api-wallet",
+    "hyperliquid-subaccount",
+    "hyperliquid-builder-codes",
+    "hyperliquid-cli",
+    "crypto-trading",
+    "typescript",
+    "cli",
+    "siebly"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@siebly/hyperliquid-api": "^1.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}
