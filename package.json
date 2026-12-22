@@ -1,6 +1,6 @@
 {
   "name": "hyperliquid-api-wallet-cli",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "TypeScript CLI and library for Hyperliquid API/agent wallets, subaccounts, builder fee approvals, and API rate limits via @siebly/hyperliquid-api.",
   "type": "module",
   "main": "./dist/index.js",

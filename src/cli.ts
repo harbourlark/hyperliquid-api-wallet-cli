@@ -18,6 +18,14 @@ import {
   renameSubaccount,
   transferSubaccountFunds,
 } from './wallet-ops.js';
+import {
+  auditAccounts,
+  auditExitCode,
+  parseAddressList,
+  resolveExportFormat,
+  serialiseAudit,
+  writeAuditExport,
+} from './audit.js';
 
 export interface ParsedArgs {
   command: string;
@@ -88,6 +96,10 @@ Read-only commands (no private key required):
   ratelimit <address>                     Show API request cap, usage, surplus, and remaining headroom
   transfer-check --source <0x...> --destination <0x...>
                                           Run pre-transfer fee and account activation checks
+  audit [address] [--addresses 0x...,0x...] [--warn-days <n>] [--warn-usage <pct>]
+        [--format csv|json|jsonl] [--out <file>] [--fail-on-warn]
+                                          Read-only agent wallet expiry and rate-limit headroom audit
+                                          for one or more accounts (exit code 2 with --fail-on-warn)
 
 Write commands (dry-run by default; pass --live with HL_PRIVATE_KEY to broadcast):
   approve-agent --agent <0x...> [--name <label>] [--valid-days <1..180>] [--live]
@@ -314,6 +326,93 @@ async function main(): Promise<void> {
           ],
         ),
       );
+      return;
+    }
+
+    case 'audit': {
+      const addresses = parseAddressList(
+        ...positionals,
+        flagString(flags, 'addresses'),
+        positionals.length === 0 && !flagString(flags, 'addresses') ? process.env.HL_WALLET_ADDRESS : undefined,
+      );
+      if (addresses.length === 0) {
+        throw new Error('Missing wallet address. Usage: hl-wallet audit <0x...> [--addresses 0x...,0x...]');
+      }
+      const report = await auditAccounts(addresses, {
+        testnet,
+        warnDays: flagNumber(flags, 'warn-days'),
+        warnUsagePct: flagNumber(flags, 'warn-usage'),
+      });
+
+      const outPath = flagString(flags, 'out');
+      const formatFlag = flagString(flags, 'format');
+      if (outPath) {
+        const format = resolveExportFormat(formatFlag, outPath);
+        await writeAuditExport(report, outPath, format);
+        console.error(`Wrote ${report.accounts.length} account audit(s) to ${outPath} (${format}).`);
+      } else if (formatFlag && !json) {
+        process.stdout.write(serialiseAudit(report, resolveExportFormat(formatFlag, undefined)));
+      } else if (json) {
+        printJson(report);
+      } else {
+        console.log(`Hyperliquid API Wallet Audit (${report.network})`);
+        console.log(
+          `Generated: ${report.generatedAtIso}  |  Warn window: ${report.warnDays} days  |  Rate-limit warning threshold: ${report.warnUsagePct}%`,
+        );
+        console.log('');
+        console.log(
+          renderTable(
+            ['Account', 'Role', 'Readiness', 'Agents', 'Agent Status', 'Next Expiry (days)', 'Used / Allowance', 'Used %', 'Quota Left %', 'Rate Limit'],
+            report.accounts.map((a) => [
+              a.address,
+              a.parentAddress ? `${a.role} -> ${shortenAddress(a.parentAddress)}` : a.role,
+              a.readiness,
+              String(a.agents.length),
+              a.agentStatus,
+              a.nextExpiryDays !== null ? String(a.nextExpiryDays) : '-',
+              `${formatInt(a.requestsUsed)} / ${formatInt(a.totalAllowance)}`,
+              formatPct(a.utilisationPercent),
+              formatPct(a.remainingQuotaPercent),
+              a.rateLimitStatus,
+            ]),
+          ),
+        );
+
+        const agentRows = report.accounts.flatMap((a) =>
+          a.agents.map((g) => [
+            shortenAddress(a.auditAddress),
+            g.address,
+            g.name,
+            g.auditStatus,
+            g.daysRemaining !== null ? String(g.daysRemaining) : '-',
+            g.validUntilIso ?? 'none',
+          ]),
+        );
+        if (agentRows.length > 0) {
+          console.log('');
+          console.log(
+            renderTable(
+              ['Master Account', 'Agent Address', 'Name', 'Status', 'Days Left', 'Valid Until (UTC)'],
+              agentRows,
+            ),
+          );
+        }
+
+        const s = report.summary;
+        console.log('');
+        console.log(
+          `Summary: ${s.accounts} account(s), ${s.agents} API wallet(s)  |  OK ${s.ok}  |  EXPIRING_SOON ${s.expiringSoon}  |  EXPIRED ${s.expired}  |  NONE ${s.noExpiry}  |  Near cap ${s.nearCap}  |  Accounts with warnings ${s.accountsWithWarnings}`,
+        );
+        for (const a of report.accounts) {
+          for (const w of a.warnings) console.log(`Warning [${shortenAddress(a.address)}]: ${w}`);
+        }
+      }
+
+      const code = auditExitCode(report, flagBool(flags, 'fail-on-warn'));
+      if (code !== 0) {
+        console.error(`Audit found ${report.summary.accountsWithWarnings} account(s) with warnings; exiting with code ${code}.`);
+        process.exitCode = code;
+      }
       return;
     }
 
