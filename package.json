@@ -1,6 +1,6 @@
 {
   "name": "hyperliquid-api-wallet-cli",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "TypeScript CLI and library for Hyperliquid API/agent wallets, subaccounts, builder fee approvals, and API rate limits via @siebly/hyperliquid-api.",
   "type": "module",
   "main": "./dist/index.js",
@@ -45,5 +45,14 @@
   "devDependencies": {
     "@types/node": "^22.15.0",
     "typescript": "^5.8.3"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harbourlark/hyperliquid-api-wallet-cli.git"
+  },
+  "homepage": "https://github.com/harbourlark/hyperliquid-api-wallet-cli#readme",
+  "bugs": {
+    "url": "https://github.com/harbourlark/hyperliquid-api-wallet-cli/issues"
+  },
+  "author": "harbourlark"
 }

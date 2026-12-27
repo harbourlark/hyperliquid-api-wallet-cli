@@ -19,6 +19,19 @@ All write commands run in **dry-run mode by default** and require an explicit `-
 
 ## Quick start
 
+From npm, with Node.js 20 or newer:
+
+```bash
+# Run without installing
+npx --yes hyperliquid-api-wallet-cli --help
+
+# Or install globally, which adds the hl-wallet command
+npm install -g hyperliquid-api-wallet-cli
+hl-wallet --help
+```
+
+Or from a clone of this repository:
+
 ```bash
 git clone https://github.com/harbourlark/hyperliquid-api-wallet-cli.git
 cd hyperliquid-api-wallet-cli
